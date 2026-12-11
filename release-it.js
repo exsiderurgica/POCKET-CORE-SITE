@@ -12,3 +12,13 @@ $("download").addEventListener("click",()=>{if(!$("download").disabled)$("suppor
 $("cancel").addEventListener("click",()=>$("support").close());
 $("free").addEventListener("click",async()=>{if(!release||busy||!["model","backup","power"].every(id=>$(id).checked))return;$("support").close();busy=true;enable();try{$("releaseStatus").textContent="Verifica SHA-256 e dimensione del pacchetto…";const r=await fetch("./"+release.path,{cache:"no-store"});if(!r.ok)throw Error("Package unavailable");const bytes=await r.arrayBuffer();if(bytes.byteLength!==release.bytes)throw Error("Size mismatch");const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),n=>n.toString(16).padStart(2,"0")).join("");if(hash!==release.sha256)throw Error("SHA-256 mismatch");const url=URL.createObjectURL(new Blob([bytes],{type:"application/zip"})),a=document.createElement("a");a.href=url;a.download=release.filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);$("releaseStatus").textContent="VERIFICATO / Download avviato. Leggi le istruzioni prima di collegare lo strumento.";count("downloads","hit").catch(()=>{$("statsStatus").textContent="Aggiornamento del contatore download non confermato."})}catch(e){$("releaseStatus").textContent="BLOCCATO / "+e.message+". Non installare."}finally{busy=false;enable()}});
 load();
+// Experimental download is separate from the verified-release manifest.
+const expButton=$("experimentalDownload"),expConsent=$("experimentalConsent"),expDialog=$("experimentalSupport");
+if(expButton&&expConsent&&expDialog){
+ const refreshExp=()=>{expButton.disabled=!expConsent.checked||!["model","backup","power"].every(id=>$(id).checked)};
+ for(const id of ["model","backup","power","experimentalConsent"])$(id).addEventListener("change",refreshExp);
+ expButton.addEventListener("click",()=>{refreshExp();if(!expButton.disabled)expDialog.showModal()});
+ $("experimentalCancel").addEventListener("click",()=>expDialog.close());
+ $("experimentalFree").addEventListener("click",e=>{refreshExp();if(expButton.disabled){e.preventDefault();return}expDialog.close();count("downloads","hit").catch(()=>{$("statsStatus").textContent="Aggiornamento del contatore download non confermato."})});
+ refreshExp();
+}

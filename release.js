@@ -12,3 +12,13 @@ $("download").addEventListener("click",()=>{if(!$("download").disabled)$("suppor
 $("cancel").addEventListener("click",()=>$("support").close());
 $("free").addEventListener("click",async()=>{if(!release||busy||!["model","backup","power"].every(id=>$(id).checked))return;$("support").close();busy=true;enable();try{$("releaseStatus").textContent="Verifying SHA-256 and exact package size…";const r=await fetch("./"+release.path,{cache:"no-store"});if(!r.ok)throw Error("Package unavailable");const bytes=await r.arrayBuffer();if(bytes.byteLength!==release.bytes)throw Error("Size mismatch");const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),n=>n.toString(16).padStart(2,"0")).join("");if(hash!==release.sha256)throw Error("SHA-256 mismatch");const url=URL.createObjectURL(new Blob([bytes],{type:"application/zip"})),a=document.createElement("a");a.href=url;a.download=release.filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);$("releaseStatus").textContent="VERIFIED / Download initiated. Read the included instructions before connecting hardware.";count("downloads","hit").catch(()=>{$("statsStatus").textContent="Download counter update could not be confirmed."})}catch(e){$("releaseStatus").textContent="BLOCKED / "+e.message+". Do not install."}finally{busy=false;enable()}});
 load();
+// Experimental download is separate from the verified-release manifest.
+const expButton=$("experimentalDownload"),expConsent=$("experimentalConsent"),expDialog=$("experimentalSupport");
+if(expButton&&expConsent&&expDialog){
+ const refreshExp=()=>{expButton.disabled=!expConsent.checked||!["model","backup","power"].every(id=>$(id).checked)};
+ for(const id of ["model","backup","power","experimentalConsent"])$(id).addEventListener("change",refreshExp);
+ expButton.addEventListener("click",()=>{refreshExp();if(!expButton.disabled)expDialog.showModal()});
+ $("experimentalCancel").addEventListener("click",()=>expDialog.close());
+ $("experimentalFree").addEventListener("click",e=>{refreshExp();if(expButton.disabled){e.preventDefault();return}expDialog.close();count("downloads","hit").catch(()=>{$("statsStatus").textContent="Download counter update could not be confirmed."})});
+ refreshExp();
+}
