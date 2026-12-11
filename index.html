@@ -17,6 +17,18 @@
 .pocket .key:nth-child(1){left:7.8%}.pocket .key:nth-child(2){left:22.3%}.pocket .key:nth-child(3){left:51%}.pocket .key:nth-child(4){left:65.3%}.pocket .key:nth-child(5){left:79.5%}
 .pocket .pad.sounding{background:#fff;box-shadow:0 0 7px white}
 .original-logo[hidden],#logoFallback[hidden]{display:none!important}.original-logo{display:block;width:min(760px,100%);height:auto;margin:20px auto 16px}
+
+/* The old flex justify-content:space-between was shrinking the implicit
+   grid column to its zero intrinsic width (all its keys are absolute). */
+.device.pocket{grid-template-columns:minmax(0,31fr) minmax(0,69fr);grid-template-rows:minmax(0,1fr);align-items:stretch;justify-items:stretch;min-width:0}
+.device.pocket>.pocket-left{min-width:0;min-height:0;width:100%;height:100%}
+.device.pocket>.pocket-right{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr));justify-content:stretch;justify-items:stretch;align-content:stretch;align-items:stretch;gap:4%;width:100%;height:100%;min-width:0;min-height:0;box-sizing:border-box}
+.device.pocket .keybed{position:relative;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden}
+.device.pocket .pads{position:absolute;inset:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:minmax(0,1fr);width:100%;height:100%;gap:1.5%;margin:0}
+.device.pocket .functions{position:absolute;inset:0;display:block;width:100%;height:100%;margin:0;pointer-events:none}
+.device.pocket .key{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;overflow-wrap:normal;white-space:normal;line-height:1.05;min-width:0;min-height:0;pointer-events:auto}
+.device.pocket .pad{min-width:0;min-height:0;overflow:hidden}
+@media(max-width:500px){.device.pocket .key{font-size:clamp(4px,1.35vw,7px);padding:1px;border-bottom-width:2px}.device.pocket .pad{font-size:clamp(6px,1.7vw,9px);border-bottom-width:2px}.device.pocket .pocket-right{border-radius:5px}}
 </style></head><body>
 <header><nav class="wrap"><a href="https://exsiderurgica.github.io/exsiderurgica-site/">EXSIDERURGICA</a><div><a href="#play">PLAY</a><a href="#features">FEATURES</a><a href="#install">INSTALL</a><a href="#credits">CREDITS</a></div></nav></header>
 <main class="wrap"><div class="hero"><div class="label">Alternative firmware / V1.0 GOLD · A9</div><h1>Pocket-Core</h1>
