@@ -28,7 +28,7 @@ function tick(when,s){
  if(recState===4&&record.length){let r=record[(s-replayStart)%record.length];if(r){r.fx.forEach(x=>used.add(x));if(manual<0)manual=r.cue;live=live.map((v,i)=>r.values[i]??v)}}
  if(recState===2||recState===3){record.push({fx:[...fx],cue:manual,values:live.slice()})}
  if(held>=0&&cue<0){cue=held;cueLeft=4;manual=cue}
- const [a,b,d]=live;let n=bank[+$("bank").value].beats*4,base=s-ix;let slice=s%n,rate=2**(pitch/12)*(170/bank[+$("bank").value].sourceBpm),roll=1;
+ const [a,b,d]=live;let n=bank[+$("bank").value].beats*4,base=s-ix;let slice=s%n,rate=2**(pitch/12)*(+$("bpm").value/bank[+$("bank").value].sourceBpm),roll=1;
  if(manual>=0){slice=(base+manual)%n;if(cue>=0){cue=(cue+1)%16;if(held<0&&--cueLeft<=0)cue=-1}}
  else {if(Math.random()<a/140)slice=(base+Math.floor(Math.random()*16))%n;if(Math.random()<b/155){if(Math.random()<.5)roll=2;else rate*=2**((Math.random()<.5?-3:3)/12)}}
  if(used.has("FREEZE")){if(freeze<0)freeze=slice;slice=freeze}else freeze=-1;
@@ -36,7 +36,7 @@ function tick(when,s){
  const silent=used.has("DROP")||(manual<0&&ix>=12&&Math.random()<d/100);
  let dt=60/+$("bpm").value/4;
  if(!silent)for(let k=0;k<roll;k++)sliceAt(when+k*dt/roll,slice,used.has("REV"),rate,dt/roll);
- const delay=Math.max(0,(when-ctx.currentTime)*1000);setTimeout(()=>{if(!playing)return;document.querySelectorAll(".steps i").forEach((el,i)=>el.classList.toggle("on",i===ix));document.querySelectorAll(".pad").forEach((el,i)=>el.classList.toggle("sounding",i===Math.floor(slice*16/n)));status()},delay)
+ const delay=Math.max(0,(when-ctx.currentTime)*1000);setTimeout(()=>{if(!playing)return;document.querySelectorAll(".steps i").forEach((el,i)=>el.classList.toggle("on",i===ix));document.querySelectorAll(".pad").forEach(el=>el.classList.toggle("sounding",+el.dataset.cue===Math.floor(slice*16/n)));status()},delay)
 }
 function schedule(){if(!playing)return;while(next<ctx.currentTime+.095){tick(next,step++);next+=60/+$("bpm").value/4}}
 async function transport(){if(playing){playing=false;clearInterval(timer);document.querySelectorAll(".steps i").forEach(e=>e.classList.remove("on"));status();return}try{await init();playing=true;step=0;next=ctx.currentTime+.04;timer=setInterval(schedule,22);schedule();status()}catch(e){$("transport").textContent="AUDIO UNAVAILABLE";console.error(e)}}
@@ -45,7 +45,7 @@ function down(name,el){if(name==="PLAY")return;if(name==="REC"){recDown=Date.now
 function up(name,el){if(name==="PLAY")return;if(name==="REC"){if(Date.now()-recDown>=1500){recState=0;record=[];status()}else rec();return}if(name==="SHIFT")shift=false;else fx.delete(name);el.classList.remove("active")}
 function momentary(el,on,off){let active=false;const start=e=>{if(active)return;active=true;if(e.pointerId!=null)try{el.setPointerCapture(e.pointerId)}catch{}on()};const stop=()=>{if(!active)return;active=false;off()};el.addEventListener("pointerdown",start);["pointerup","pointercancel","lostpointercapture","blur"].forEach(x=>el.addEventListener(x,stop));el.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();start(e)}});el.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();stop()}})}
 for(const [id,names] of [["upper",["REV","LONG ROLL","LONG FILL","FREEZE","REC"]],["lower",["PLAY","DROP","ROLL","FILL","SHIFT"]]])for(const name of names){let el=document.createElement("button");el.className="key";el.dataset.fx=name;el.textContent=name;$(id).append(el);if(name==="PLAY")el.addEventListener("click",transport);else momentary(el,()=>down(name,el),()=>up(name,el))}
-for(let i=0;i<14;i++){let el=document.createElement("button");el.className="pad";el.style.setProperty("--c",colors[i%7]);el.textContent=["C","D","E","F","G","A","B"][i%7];el.setAttribute("aria-label","Cue "+(i+1));$(i<7?"padsLower":"padsUpper").append(el);momentary(el,()=>{held=i;cue=i;cueLeft=4;el.classList.add("active")},()=>{if(held===i)held=-1;el.classList.remove("active")})}
+for(let i=0;i<14;i++){let el=document.createElement("button");el.className="pad";el.dataset.cue=i;el.style.setProperty("--c",colors[i%7]);el.textContent=["C","D","E","F","G","A","B"][i%7];el.setAttribute("aria-label","Cue "+(i+1));$(i<7?"padsLower":"padsUpper").append(el);momentary(el,()=>{held=i;cue=i;cueLeft=4;el.classList.add("active")},()=>{if(held===i)held=-1;el.classList.remove("active")})}
 for(let i=0;i<16;i++)$("steps").append(document.createElement("i"));
 for(const [id,out] of [["amen","aV"],["break","bV"],["drop","dV"]])$(id).addEventListener("input",()=>{$(out).textContent=$(id).value});
 for(const id of ["bank","bpm"])$(id).addEventListener("input",status);
@@ -74,4 +74,5 @@ async function importFactory(file){
   bank=decoded;factoryLoaded=true;$("sampleStatus").textContent="Original factory source breaks loaded locally: Amen / Funky Drummer / Think About You / Cold Sweat / Ashley's Roachclip. Press PLAY.";status()
  }catch(e){$("sampleStatus").textContent="Import failed: "+e.message+". Previous audio bank retained."}
 }
+$("loadFactory").addEventListener("click",async()=>{const button=$("loadFactory");button.disabled=true;$("sampleStatus").textContent="Downloading the original factory archive from its official source…";try{const r=await fetch("https://github.com/schollz/_core/releases/download/default-samples/2-ectocore-default-banks.zip",{mode:"cors",referrerPolicy:"no-referrer"});if(!r.ok)throw Error("HTTP "+r.status);await importFactory(await r.blob())}catch(e){$("sampleStatus").textContent="Direct browser download unavailable. Use Get official ZIP, then Import factory ZIP. No audio is uploaded."}finally{button.disabled=false}});
 $("factoryZip").addEventListener("change",e=>{const f=e.target.files[0];if(f)void importFactory(f);e.target.value=""});
