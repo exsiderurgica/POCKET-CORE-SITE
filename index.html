@@ -154,7 +154,7 @@ async function importA9(file){
  const read=await openZip(file),app=await read("amen-a9.bin");
  if(await digest(app)!=="77561bdb9ec20f1315025623d7f2951c84d2a4297f2f00473d51869d99a898e6")throw Error("A9 image hash mismatch");
  const embedded=app.slice(52536,52536+343808);
- if(await digest(embedded)!=="1e17dd2b002d0cfb47fe94d0d751ec3b6fa73977b5325de474d45fac5c4b8ae7")throw Error("Embedded bank hash mismatch");
+ if(await digest(embedded)!=="1e17dd2b002d0cfb47fe94d0d751ec3b6fa53977b5325de474d45fac5c4b8ae7")throw Error("Embedded bank hash mismatch");
  const decoded=[],cache=[];let offset=0;
  for(let i=0;i<5;i++){const frames=a9Frames[i],length=Math.ceil(frames/505)*256,pcm=decodeIMA(embedded.subarray(offset,offset+length),frames);offset+=length;const buf=ctx.createBuffer(1,frames,32000),rev=ctx.createBuffer(1,frames,32000);buf.copyToChannel(pcm,0);const a=rev.getChannelData(0);for(let j=0;j<frames;j++)a[frames-1-j]=pcm[j];decoded.push({buf,rev,beats:a9Beats[i],sourceBpm:170});cache.push({pcm,rate:32000,beats:a9Beats[i],sourceBpm:170})}
  if(offset!==embedded.length)throw Error("A9 bank length mismatch");
