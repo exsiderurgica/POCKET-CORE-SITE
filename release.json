@@ -1,0 +1,12 @@
+{
+  "approved": false,
+  "hardware": "synido-scale-pocket",
+  "version": "V1.0 GOLD / A9",
+  "commit": "3b0e6225f8b9e0d4c33e0baaae8a5c3cf380a2b2",
+  "validation": "pending-public-package",
+  "filename": "POCKET_CORE_A9_INSTALL.zip",
+  "path": "firmware/POCKET_CORE_A9_INSTALL.zip",
+  "sha256": null,
+  "bytes": null,
+  "notices": false
+}
