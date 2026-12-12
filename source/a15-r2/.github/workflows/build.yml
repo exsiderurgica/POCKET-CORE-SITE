@@ -1,0 +1,37 @@
+name: Pocket-Core A15 R2 Phase Locked Pads Real Rest
+on:
+  push:
+    branches: [a15-live-faders-fill-declick]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch official 86-sample factory archive
+        run: |
+          curl -fL --retry 3 'https://github.com/schollz/_core/releases/download/default-samples/2-ectocore-default-banks.zip' -o factory.zip
+          echo '6f6286ffd2d60a25fe006e79b2a5a2e7a5e2463d012af474a15a51cc1bf192a9  factory.zip' | sha256sum -c -
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Convert all 86 samples, default DivKid Amen
+        run: python3 tools/factory_bank.py factory.zip factory-output main
+      - run: python3 tools/performance_bank.py factory-output main
+      - run: python3 tools/make_demo.py main/demo.adpcm
+      - run: bash tests/run.sh
+      - uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.4.2
+          target: esp32s3
+          command: idf.py reconfigure && python3 tools/patch_uac_midi.py && idf.py build
+      - run: test -s build/exs_pocket_amen_native_a1.bin && test $(stat -c%s build/exs_pocket_amen_native_a1.bin) -le 2097152
+      - uses: actions/upload-artifact@v4
+        with:
+          name: POCKET-CORE-A15-R2-PHASE-REST-CANDIDATE
+          path: |
+            build/exs_pocket_amen_native_a1.bin
+            build/exs_pocket_amen_native_a1.map
+            build/config/sdkconfig.json
+            factory-output/performance-manifest.json
+          if-no-files-found: error

@@ -1,0 +1,1 @@
+idf_component_register(SRCS "main.c" "performance.c" "performance_bank.c" "exs_adpcm.c" "synido_hw.c" "leds.c" "midi_io.c" INCLUDE_DIRS "." PRIV_REQUIRES esp_driver_gpio esp_adc esp_driver_i2s esp_driver_rmt esp_driver_uart esp_timer espressif__tinyusb EMBED_FILES "performance_bank.bin")
