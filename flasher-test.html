@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pocket-Core | USB diagnostic</title>
+<style>body{background:#101010;color:#f5f5f5;font:16px system-ui;margin:auto;max-width:680px;padding:24px}h1{color:#ff477c;letter-spacing:-.05em;font-size:2.4rem;margin-bottom:0}small{color:#a7a7a7}section{border:1px solid #444;border-radius:14px;padding:18px;margin:18px 0;background:#191919}button{border:0;border-radius:10px;padding:14px 18px;font:700 1rem system-ui;cursor:pointer;background:#44dfce;color:#111;margin:5px 0}button:disabled{opacity:.4;cursor:default}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:#b9f4e7;background:#080808;padding:12px;min-height:110px;border-radius:8px}a{color:#44dfce}#status{color:#ffd74f}</style>
+<h1>POCKET-CORE</h1><small>WEB FLASHER / USB DIAGNOSTIC R0</small>
+<p>Experimental read-only USB test. No firmware is written, erased or changed. / Test USB sperimentale in sola lettura. Non modifica il firmware.</p>
+<section><strong>01 — ROM BOOT</strong><p>Connect USB-C. Hold the internal BOOT button, press and release RES, then release BOOT.</p><p>Collega USB-C. Tieni premuto BOOT interno, premi e rilascia RES, poi rilascia BOOT.</p></section>
+<section><strong>02 — CONNECT / CONNETTI</strong><p id="status" role="status">Ready / Pronto</p><button id="connect">CONNECT USB / CONNETTI</button> <button id="close" disabled>DISCONNECT</button></section>
+<section><strong>03 — LOG / DIAGNOSTICA</strong><pre id="log" aria-live="polite"></pre><button id="copy">COPY LOG / COPIA</button></section><p><a href="./">← Pocket-Core</a></p>
+<script>
+'use strict';
+const q=id=>document.getElementById(id), log=s=>q('log').textContent+=s+'\n', hex=(v,n=2)=>v.toString(16).padStart(n,'0');let dev=null, claimed=null,busy=false;
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+function timeout(p,ms){let t;return Promise.race([p,new Promise((_,reject)=>{t=setTimeout(()=>reject(new Error('USB transfer timeout')),ms)})]).finally(()=>clearTimeout(t))}
+async function close(){if(dev){try{if(claimed!==null&&dev.opened)await dev.releaseInterface(claimed)}catch{}try{if(dev.opened)await dev.close()}catch{}}dev=null;claimed=null;q('close').disabled=true;q('connect').disabled=false}
+function slip(data){let a=[192];for(const b of data){if(b===192)a.push(219,220);else if(b===219)a.push(219,221);else a.push(b)}a.push(192);return Uint8Array.from(a)}
+function packets(bytes){let a=[],p=[],esc=false;for(const b of bytes){if(b===192){if(p.length)a.push(p);p=[];esc=false}else if(esc){p.push(b===220?192:b===221?219:b);esc=false}else if(b===219)esc=true;else p.push(b)}return a}
+function cmd(op,payload){const a=new Uint8Array(8+payload.length);a[1]=op;new DataView(a.buffer).setUint16(2,payload.length,true);a.set(payload,8);return slip(a)}
+async function connect(){if(busy)return;busy=true;q('connect').disabled=true;q('log').textContent='';try{
+if(!navigator.usb)throw Error('WebUSB not available. Use Chrome on Android with HTTPS.');
+dev=await navigator.usb.requestDevice({filters:[{vendorId:0x303a,productId:0x1001}]});
+log('USB '+hex(dev.vendorId,4)+':'+hex(dev.productId,4)+' '+(dev.productName||''));await dev.open();if(!dev.configuration)await dev.selectConfiguration(1);
+const candidates=[];for(const i of dev.configuration.interfaces)for(const alt of i.alternates){log('Interface '+i.interfaceNumber+' alt '+alt.alternateSetting+' class 0x'+hex(alt.interfaceClass)+' endpoints '+alt.endpoints.map(e=>e.direction+':'+e.endpointNumber+':'+e.type).join(', '));const input=alt.endpoints.find(e=>e.direction==='in'&&e.type==='bulk'),output=alt.endpoints.find(e=>e.direction==='out'&&e.type==='bulk');if(alt.interfaceClass===10&&input&&output)candidates.push({i,alt,input,output})}
+if(candidates.length!==1)throw Error('Expected exactly one CDC data interface; no interface guessed.');
+const c=candidates[0];await dev.claimInterface(c.i.interfaceNumber);claimed=c.i.interfaceNumber;if(c.i.alternate.alternateSetting!==c.alt.alternateSetting)await dev.selectAlternateInterface(claimed,c.alt.alternateSetting);log('CDC data interface claimed.');
+const sync=new Uint8Array(36).fill(0x55);sync.set([7,7,18,32]);const tx=await timeout(dev.transferOut(c.output.endpointNumber,cmd(8,sync)),3000);if(tx.status!=='ok')throw Error('SYNC transfer: '+tx.status);log('ROM SYNC sent (no flash write).');let bytes=[],found=false;
+for(let n=0;n<12&&!found;n++){const rx=await timeout(dev.transferIn(c.input.endpointNumber,Math.max(64,c.input.packetSize)),2500);if(rx.status!=='ok')throw Error('USB RX: '+rx.status);if(rx.data)bytes.push(...new Uint8Array(rx.data.buffer,rx.data.byteOffset,rx.data.byteLength));for(const p of packets(bytes)){if(p.length>=12&&p[0]===1&&p[1]===8&&p[p.length-4]===0){log('ROM SYNC response: '+p.map(b=>hex(b)).join(' '));found=true;break}}if(bytes.length>4096)throw Error('Unexpected response length.')}
+if(!found)throw Error('No valid ROM SYNC response.');q('status').textContent='ROM communication confirmed / Comunicazione ROM confermata';log('PASS: USB transport + ROM synchronization. Flash not tested.');
+}catch(e){log('STOP: '+e.message);q('status').textContent='Test stopped / Test interrotto';}finally{await close();busy=false}}
+q('connect').onclick=connect;q('close').onclick=close;q('copy').onclick=async()=>{try{await navigator.clipboard.writeText(q('log').textContent);q('copy').textContent='COPIED / COPIATO'}catch{q('status').textContent='Select and copy the log manually.'}};
+if(!navigator.usb)log('WebUSB unavailable in this browser.');
+</script></html>
