@@ -1,12 +1,14 @@
 {
   "approved": false,
   "hardware": "synido-scale-pocket",
-  "version": "V1.0 GOLD / A9",
-  "commit": "3b0e6225f8b9e0d4c33e0baaae8a5c3cf380a2b2",
-  "validation": "pending-public-package",
-  "filename": "POCKET_CORE_A9_INSTALL.zip",
-  "path": "firmware/POCKET_CORE_A9_INSTALL.zip",
+  "version": "V1.0 GOLD / A15 R2",
+  "commit": "62f6912dbd4cebcfd69675c31510317009675999",
+  "validation": "author-tested-a14-upgrade-public-installer-pending",
+  "filename": "POCKET_CORE_V1_GOLD_INSTALL.zip",
+  "path": "firmware/POCKET_CORE_V1_GOLD_INSTALL.zip",
   "sha256": null,
   "bytes": null,
-  "notices": false
+  "notices": false,
+  "firmware_sha256": "a68a2aa96a8436317259194633870d988b6e3e41ad0cb12daea71e78461fefcc",
+  "firmware_bytes": 664656
 }

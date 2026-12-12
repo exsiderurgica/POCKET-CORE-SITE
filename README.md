@@ -1,13 +1,17 @@
 # Pocket-Core website
 
-Minimal responsive static site for Synido Scale Pocket / Pocket-Core V1.0 GOLD (A9).
+Minimal responsive static site for Synido Scale Pocket / Pocket-Core V1.0 GOLD (A15 R2).
 No build dependencies. In GitHub Settings → Pages select **Deploy from a branch**, **main**, **/ (root)**, then Save.
 
 ## Demo
 
 The Web Audio demo uses synthetic breaks and approximates the A9 controls. It is not a native ESP32 emulator or a port of its DSP. No factory samples are distributed. Verify playback and touch controls on Android/iOS and desktop before announcement.
 
-## Public release gate
+## V1.0 GOLD reference — A15 R2
+
+Author-tested on hardware after updating from A14, including an extended live jam without reported problems. Exact firmware source commit: 62f6912dbd4cebcfd69675c31510317009675999. App SHA-256: a68a2aa96a8436317259194633870d988b6e3e41ad0cb12daea71e78461fefcc; 664656 bytes. The public universal stock installer and embedded audio redistribution clearance are not yet verified. The older A9 tester installer is not the V1.0 GOLD download.
+
+## Historical A9 release gate (same safety principles apply to A15 R2)
 
 Reference source commit: 3b0e6225f8b9e0d4c33e0baaae8a5c3cf380a2b2 (A9, author-tested).
 CI artifact POCKET-CORE-A9-CANDIDATE is not the final installer. Never expose it as a directly flashable public package.
