@@ -1,17 +1,17 @@
 # Pocket-Core website
 
-Minimal responsive static site for Synido Scale Pocket / Pocket-Core V1.0 GOLD (A15 R2).
+Minimal responsive static site for Synido Scale Pocket / Pocket-Core V1.0 GOLD (A19).
 No build dependencies. In GitHub Settings → Pages select **Deploy from a branch**, **main**, **/ (root)**, then Save.
 
 ## Demo
 
 The Web Audio demo uses synthetic breaks and approximates the A9 controls. It is not a native ESP32 emulator or a port of its DSP. No factory samples are distributed. Verify playback and touch controls on Android/iOS and desktop before announcement.
 
-## V1.0 GOLD reference — A15 R2
+## V1.0 GOLD reference — A19
 
-Author-tested on hardware after updating from A14, including an extended live jam without reported problems. Exact firmware source commit: 62f6912dbd4cebcfd69675c31510317009675999. App SHA-256: a68a2aa96a8436317259194633870d988b6e3e41ad0cb12daea71e78461fefcc; 664656 bytes. The public universal stock installer and embedded audio redistribution clearance are not yet verified. The older A9 tester installer is not the V1.0 GOLD download.
+Author-tested A19 GOLD on hardware, 13 December 2026. Exact firmware source commit: 8d2fb5491652b265c39f3e762bb0941a5cc12efd. App SHA-256: f8ac24c36f8d2526523988a84bc84168bccf06c03344e756c53b9476e6a66c2c; 665376 bytes. See [A19 source and reconstruction instructions](source/a19-gold/README.md). Public universal stock installer and embedded audio redistribution clearance are not yet verified. Quick Update is not yet implemented. The older A9 tester installer is not the A19 GOLD download.
 
-## Historical A9 release gate (same safety principles apply to A15 R2)
+## Historical A9 release gate (same safety principles apply to A19)
 
 Reference source commit: 3b0e6225f8b9e0d4c33e0baaae8a5c3cf380a2b2 (A9, author-tested).
 CI artifact POCKET-CORE-A9-CANDIDATE is not the final installer. Never expose it as a directly flashable public package.
