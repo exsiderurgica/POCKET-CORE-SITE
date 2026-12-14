@@ -1,13 +1,17 @@
 # Pocket-Core website
 
-Minimal responsive static site for Synido Scale Pocket / Pocket-Core V1.0 GOLD (A19).
+Minimal responsive static site for Synido Scale Pocket / Pocket-Core V1.0 GOLD (A21).
 No build dependencies. In GitHub Settings → Pages select **Deploy from a branch**, **main**, **/ (root)**, then Save.
 
 ## Demo
 
 The Web Audio demo uses synthetic breaks and approximates the A9 controls. It is not a native ESP32 emulator or a port of its DSP. No factory samples are distributed. Verify playback and touch controls on Android/iOS and desktop before announcement.
 
-## V1.0 GOLD reference — A19
+## V1.0 GOLD reference — A21
+
+Author-tested A21 GOLD on hardware, 14 December 2026. Exact firmware source commit: 2fcbde6c1a4dfe3c56c934850e106b5747d82ad8; CI build #46 passed. Seven acoustic breaks, three new loops, Funky Drummer removed, +4 dB fixed sample gain. A20 phase-locked cues, ordered arp and rhythmic motifs retained. Quick Update R2 verified by the author for the development upgrade. Public stock installer and redistribution clearance still pending. See [A21 source overlay and reconstruction](source/a21-gold/README.md).
+
+## Previous V1.0 GOLD reference — A19
 
 Author-tested A19 GOLD on hardware, 13 December 2026. Exact firmware source commit: 8d2fb5491652b265c39f3e762bb0941a5cc12efd. App SHA-256: f8ac24c36f8d2526523988a84bc84168bccf06c03344e756c53b9476e6a66c2c; 665376 bytes. See [A19 source and reconstruction instructions](source/a19-gold/README.md). Public universal stock installer and embedded audio redistribution clearance are not yet verified. Quick Update is not yet implemented. The older A9 tester installer is not the A19 GOLD download.
 
