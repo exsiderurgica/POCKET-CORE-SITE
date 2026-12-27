@@ -1,0 +1,5 @@
+# Pocket-Core USB Lab (development)
+Read-only USB metadata inspection. No application, audio, firmware binaries or erase/write operation included. Existing homepage unchanged. Direct access for hardware testing only.
+The tool loads Espressif esptool-js 0.8.0 (Apache-2.0) and, on Android when required, Google web-serial-polyfill 1.0.15 (Apache license). Files are pinned and SHA256-checked against the npm package contents in private CI before import. No permission request occurs if the digest fails. Dependencies remain hosted by unpkg; browsers must permit HTTPS fetch / Blob module import. 
+Source: https://github.com/espressif/esptool-js and https://github.com/google/web-serial-polyfill
+ROM loader can upload a temporary RAM stub for reads, but never writes flash. A report contains only chip/flash/security/partition-table metadata; not sample data or app image. Not a certified flashing tool. The current report does not authorize writes even if it recognizes a partition label. The developer must verify actual layout, reserved vendor regions and restore path with Synido and hardware tests before enabling installation.
