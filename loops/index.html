@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pocket-Core / Loop Manager prototype</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui;background:#101014;color:#f5f5f5;--lime:#c0ff00}body{max-width:780px;margin:auto;padding:24px}h1{font-size:clamp(28px,6vw,48px);letter-spacing:-.05em;line-height:1;margin:8px 0 24px}h2{font-size:18px}small,.muted{color:#aaa}section{border-top:1px solid #333;padding:18px 0}button,input,select{font:inherit}button{background:var(--lime);color:#101014;border:0;padding:12px 16px;font-weight:700;cursor:pointer}button:disabled{opacity:.35;cursor:not-allowed}.slot{display:grid;grid-template-columns:30px minmax(0,1fr) 88px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #333}.slot input{max-width:100%;font-size:13px}.slot select{width:100%;background:#27272c;border:1px solid #555;padding:8px}.detail{grid-column:2/4;font:12px monospace;color:#aaa}output{display:block;white-space:pre-wrap;margin:12px 0}.warning{border-left:3px solid #ffbd46;padding-left:12px;color:#ffdd9c}a{color:var(--lime)}
+</style></head><body><small>EXSIDERURGICA / PUBLIC PREVIEW</small><h1>POCKET-CORE<br>LOOP MANAGER</h1>
+<p class="warning">Public preview: prepare a local sample bank only. This file is not a firmware installer and cannot be loaded on Pocket-Core yet.</p>
+
+<section><h2>Your loops</h2><p>Select ten audio files you own or may use. Each file must be a complete trimmed loop; choose its beat count. The prototype converts to mono, 32 kHz, and repitches to the engine’s 170 BPM source grid (pitch changes). No upload to a server.</p>
+<div id="slots"></div><p><label><input id="rights" type="checkbox"> I have the rights to use these files.</label></p>
+<button id="export" disabled>Create sample bank (.pkb)</button><output id="status" aria-live="polite"></output></section>
+<script type="module">
+import {RATE,BPM,COUNT,framesFor,encode,makeBank,inspectBank} from './bank.mjs';
+const $=id=>document.getElementById(id), rows=[];
+for(let i=0;i<COUNT;i++){
+ const div=document.createElement('div');div.className='slot';
+ const n=document.createElement('span');n.textContent=String(i+1).padStart(2,'0');
+ const file=document.createElement('input');file.type='file';file.accept='audio/*,.wav,.aif,.aiff,.flac,.mp3';file.setAttribute('aria-label','Loop '+(i+1));
+ const beats=document.createElement('select');beats.setAttribute('aria-label','Loop '+(i+1)+' beats');for(let v=1;v<=16;v++){const opt=document.createElement('option');opt.value=v;opt.textContent=v+' beats';beats.append(opt)}beats.value=4;
+ const detail=document.createElement('div');detail.className='detail';detail.textContent='No file';div.append(n,file,beats,detail);$('slots').append(div);rows.push({file,beats,detail});file.onchange=()=>{detail.textContent=file.files[0]?.name||'No file';ready()};beats.onchange=ready;
+}
+let busy=false;function ready(){$('export').disabled=busy||!$('rights').checked||!rows.every(r=>r.file.files.length===1)}
+$('rights').onchange=ready;
+$('export').onclick=async()=>{busy=true;ready();let ctx;try{
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('No audio decoder');ctx=new AC();
+ const inputs=rows.map(r=>({file:r.file.files[0],beats:Number(r.beats.value),detail:r.detail}));
+ const slots=[];
+ for(let i=0;i<COUNT;i++){const {file,beats,detail}=inputs[i];$('status').textContent='Converting '+(i+1)+' / '+COUNT;
+ if(file.size>32*1024*1024)throw Error('Slot '+(i+1)+': file exceeds 32 MiB');
+ const decoded=await ctx.decodeAudioData(await file.arrayBuffer());if(!Number.isFinite(decoded.duration)||decoded.duration<0.08||decoded.duration>30)throw Error('Slot '+(i+1)+': duration must be 0.08–30 s');
+ const frames=framesFor(beats), sourceBpm=beats*60/decoded.duration;
+ if(sourceBpm<40||sourceBpm>300)throw Error('Slot '+(i+1)+': check beat count (inferred BPM '+sourceBpm.toFixed(1)+')');
+ // OfflineAudioContext performs the resampling; downmix all channels explicitly.
+ const mono=ctx.createBuffer(1,decoded.length,decoded.sampleRate);const m=mono.getChannelData(0);
+ for(let c=0;c<decoded.numberOfChannels;c++){const a=decoded.getChannelData(c);for(let j=0;j<a.length;j++)m[j]+=a[j]/decoded.numberOfChannels}
+ const offline=new OfflineAudioContext(1,frames,RATE), source=offline.createBufferSource();source.buffer=mono;source.playbackRate.value=decoded.duration/(frames/RATE);source.connect(offline.destination);source.start();
+ const data=(await offline.startRendering()).getChannelData(0);const pcm=new Int16Array(frames);let peak=0;for(const v of data)peak=Math.max(peak,Math.abs(v));const gain=peak>0.89?0.89/peak:1;
+ for(let j=0;j<frames;j++)pcm[j]=Math.max(-32768,Math.min(32767,Math.round(data[j]*gain*32767)));
+ slots.push({name:file.name,beats,frames,data:encode(pcm)});detail.textContent=sourceBpm.toFixed(1)+' BPM → '+BPM+' BPM / '+frames+' frames';
+ }
+ const {bytes}=makeBank(slots);inspectBank(bytes);const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=url;a.download='pocket-core-user-bank.pkb';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+ $('status').textContent='Bank created: '+bytes.length.toLocaleString()+' bytes. Save it for the future installer; current released Pocket-Core cannot load PKB directly.';
+ }catch(e){$('status').textContent='Error: '+e.message}finally{if(ctx)await ctx.close().catch(()=>{});busy=false;ready()}};
+</script><p><a href='../install/'>Installation &amp; beta guide / guida</a> · <a href='../'>Home</a></p></body></html>
